@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: profitlab
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run Start-ProfitLab.ps1 first}
+      POSTGRES_DB: profitlab
+    ports:
+      - "127.0.0.1:55437:5432"
+    volumes:
+      - profitdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U profitlab -d profitlab"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+volumes:
+  profitdata:
+    name: tcd-ebay-profit-data

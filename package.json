@@ -1,0 +1,17 @@
+{
+  "name": "tcd-ebay-profit-lab",
+  "version": "0.2.1",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "check": "node --check server.js && node --check public/js/app.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "pg": "^8.13.0",
+    "dotenv": "^16.4.7"
+  }
+}

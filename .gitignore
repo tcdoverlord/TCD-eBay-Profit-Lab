@@ -1,0 +1,50 @@
+node_modules/
+.env
+*.log
+*.csv
+data/*.local.json
+.DS_Store
+
+data/*.sql
+*.dump
+
+/database-alpha50.json
+
+# Private configuration
+.env
+.env.*
+!.env.example
+database-alpha50.json
+database-*.json
+!database-example.json
+
+# Dependencies
+node_modules/
+
+# Private business data
+data/
+backups/
+snapshots/
+exports/
+imports/
+*.csv
+*.sql
+*.dump
+*.bak
+*.zip
+
+# Logs and temporary files
+*.log
+*.tmp
+temp/
+.cache/
+
+# Credentials
+*.pem
+*.key
+*.pfx
+
+# Operating system
+.DS_Store
+Thumbs.db
+
