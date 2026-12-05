@@ -1,2 +1,66 @@
-# TCD eBay Profit Lab Alpha 2
-Requires Node 18+, npm, running Docker Desktop with Compose. Run `powershell -ExecutionPolicy Bypass -File .\Start-ProfitLab.ps1` from project directory. Open http://localhost:18750. Database port 55437. Keep .env safe; it is generated once. Do not delete the named Docker volume or run compose down -v. CSV export remains available. Existing CSV imports merge by exact item number, variation and SKU; unmatched rows are retained, so review variation changes and duplicates. Existing supplier and scenario fields take precedence. Single browser tab recommended; concurrent edits are last-write-wins. PostgreSQL stores a JSONB inventory/settings snapshot and prior snapshots on every save; no normalized supplier tables or named scenarios yet. History has no automatic pruning or restore UI. Export CSV regularly. To back up the database use `docker compose exec -T postgres pg_dump -U profitlab -d profitlab -f /tmp/profitlab.sql` then `docker compose cp postgres:/tmp/profitlab.sql ./data/profitlab.sql`. Keep backups private. Alpha 1 browser edits must be exported before upgrading and imported afterward; use a separate directory to preserve Alpha 1. No live eBay integration. Fee estimates assume free buyer shipping and one unit per order.
+# TCD eBay Profit Lab
+
+**Know your numbers. Build smarter.**
+
+A local-first commerce management and financial forecasting application by Talented Creative Design.
+
+[**Launch the interactive showcase**](https://tcdoverlord.github.io/TCD-eBay-Profit-Lab/) · [Source code](https://github.com/tcdoverlord/TCD-eBay-Profit-Lab) · [Alpha milestone](https://github.com/tcdoverlord/TCD-eBay-Profit-Lab/tree/v6.0.1-alpha)
+
+> Alpha 6.0.1 — experimental software. The showcase uses synthetic data and runs entirely in your browser.
+
+## Features
+
+- Listing-level profit forecasts, supplier costs, marketplace fees and advertising estimates.
+- Campaign discount simulation and full-store financial review with HTML export.
+- Configurable estimated income-tax reserve (40% default in the showcase; not tax advice).
+- Sales CSV import/export, product matching and estimated versus reconciled expenses.
+- Permanent product identifiers, inventory history and calculated on-hand quantities.
+- Core job coordination, retry handling and audit records.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI[Browser dashboard] --> API[Node.js local HTTP API]
+    API --> P[(Planning database)]
+    API --> S[(Sales database)]
+    API --> I[(Inventory database)]
+    API --> C[Core controller]
+    C --> Q[(Core database)]
+    C --> S
+    C --> I
+    C --> P
+```
+
+Four logical PostgreSQL databases run within a local Docker PostgreSQL instance. The controller coordinates operations across databases; this is not a distributed atomic transaction system.
+
+| Database | Responsibility |
+| --- | --- |
+| Planning | Listings, costs, pricing and campaign forecasts |
+| Sales | Sales records, imports and expense reconciliation |
+| Inventory | Product identifiers, stock and movement history |
+| Core | Job coordination, retry and audit records |
+
+## Technology
+
+Node.js, JavaScript, HTML/CSS, PostgreSQL 18, Docker Compose and PowerShell.
+
+## Getting started
+
+The interactive showcase requires no installation. Open `docs/index.html` locally or use the hosted link above once GitHub Pages is enabled.
+
+The existing Windows development installation uses Docker Desktop, Node.js/npm and PowerShell. `Start-ProfitLab.ps1` starts Docker and the application, normally available at `http://localhost:18750`. The four-database configuration was developed through incremental migrations; a clean-clone provisioning workflow has not yet been validated. Do not run migration or restore scripts against valuable data without a verified backup.
+
+## Status and limitations
+
+- Calculated on-hand quantity was tested through a sale and deletion in the development installation. Persistent stock deduction still requires separate verification.
+- Financial forecasts are estimates, not accounting or tax advice.
+- CSV imports can contain personal customer information. Keep reports, credentials, database configuration and backups out of Git and public hosting.
+- The application is intended for local use; do not expose its API publicly without a security review.
+- Not affiliated with or endorsed by eBay.
+
+## License
+
+See [LICENSE](LICENSE) for the MIT license, subject to third-party dependency licenses.
+
+Built by **Talented Creative Design**.
