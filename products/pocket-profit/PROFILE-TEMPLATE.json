@@ -1,0 +1,20 @@
+{
+  "product": "TCD eBay Pocket Profit",
+  "version": "1.0.0",
+  "profile": {
+    "sellerName": "",
+    "storeName": "",
+    "taxYear": "",
+    "sellerRegion": "",
+    "feePercent": "",
+    "adPercent": "",
+    "fixedFee": "",
+    "extraFee": "",
+    "federalTax": "",
+    "selfEmploymentTax": "",
+    "stateTax": "",
+    "localTax": "",
+    "otherTax": "",
+    "reservePercent": ""
+  }
+}
