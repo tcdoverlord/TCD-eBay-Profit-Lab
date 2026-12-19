@@ -14,8 +14,9 @@ Then manually check in Chrome or Edge:
 6. Check positive profit, zero profit and negative profit scenarios.
 7. Check reverse pricing: the returned price should meet or exceed the desired pre-reserve profit; one cent below should miss the target.
 8. Save a calculation, open History, load it, then delete it.
-9. Export a JSON backup. Clear the profile and history, then import the backup and confirm recovery.
-10. Check narrow/mobile layout and confirm the disclaimer remains readable.
-11. Run Build-Payhip.ps1. Inspect the ZIP and SHA-256 file before upload.
+9. Edit a copy of PROFILE-TEMPLATE.json with profile values and import it. Confirm the profile updates and existing history remains.
+10. Export a full JSON backup. Clear the profile and history, then import the backup and confirm both are restored.
+11. Check narrow/mobile layout and confirm the disclaimer remains readable.
+12. Run Build-Payhip.ps1. Inspect that PROFILE-TEMPLATE.json is in the ZIP along with the app, disclaimer, README and license; inspect the SHA-256 file before upload.
 
 Do not advertise a Payhip launch until manual browser testing and the ZIP inspection are complete.
