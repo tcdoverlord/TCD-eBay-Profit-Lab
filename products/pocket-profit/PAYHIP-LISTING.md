@@ -19,10 +19,11 @@ TCD eBay Pocket Profit is a lightweight seller planning calculator built for peo
 - Per-item estimated profit, fee and cost breakdown.
 - Reverse pricing for a desired profit before reserve.
 - Local calculation history.
-- Backup and restore for your profile and saved calculations.
+- Import a profile-only JSON file using the included blank profile template.
+- Export a complete JSON backup of all profile settings and saved calculations, then restore it later.
 
 ### Simple setup
-Download the ZIP, extract it, and open index.html in a modern browser. No account, subscription, cloud service, Docker or eBay login is required.
+Download the ZIP, extract it, and open index.html in a modern browser. Use the included PROFILE-TEMPLATE.json to prepare profile settings for import, or export a full backup from the app. No account, subscription, cloud service, Docker or eBay login is required.
 
 ### Important
 This is a simplified planning tool, not a bookkeeping product, live eBay fee lookup, tax calculator, tax-return tool or professional tax advice. You enter and maintain your own assumptions. Actual fees, selling costs and tax obligations may differ.
