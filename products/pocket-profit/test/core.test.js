@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');const core=require('../core');
+const p={feePercent:13,adPercent:2,fixedFee:.30,extraFee:.10,reservePercent:20};
+const x={sellingPrice:30,buyerShipping:5,itemCost:10,shippingCost:5,packagingCost:1,otherCosts:0,targetProfit:8};
+test('calculates rounded fee components and user-selected reserve',()=>{const r=core.calculate(x,p);assert.equal(r.gross,35);assert.equal(r.marketplaceFee,4.55);assert.equal(r.promotedFee,.70);assert.equal(r.fixedFees,.40);assert.equal(r.directCosts,16);assert.equal(r.totalCosts,21.65);assert.equal(r.profit,13.35);assert.equal(r.reserve,2.67);assert.equal(r.afterReserve,10.68);});
+test('leaves reserve blank unless the user chooses one',()=>{const r=core.calculate(x,{feePercent:13,adPercent:0,fixedFee:0,extraFee:0,reservePercent:''});assert.equal(r.reserve,null);assert.equal(r.afterReserve,null);});
+test('requires the user to enter the selling fee estimate',()=>{assert.throws(()=>core.calculate(x,{feePercent:'',reservePercent:''}),/Selling fee estimate is required/);});
+test('rejects invalid percentages and negative amounts',()=>{assert.throws(()=>core.calculate(x,{feePercent:101,reservePercent:10}),/between 0 and 100/);assert.throws(()=>core.calculate({...x,itemCost:-1},p),/non-negative amount/);});
+test('reverse pricing returns the lowest cent reaching target profit',()=>{const price=core.reversePrice(x,p);const at=core.calculate({...x,sellingPrice:price},p);const oneLess=core.calculate({...x,sellingPrice:price-.01},p);assert.ok(at.profit>=8);assert.ok(oneLess.profit<8);});
+test('zero revenue has no profit margin',()=>{assert.equal(core.calculate({...x,sellingPrice:0,buyerShipping:0},p).margin,null);});
