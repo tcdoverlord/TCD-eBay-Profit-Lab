@@ -23,7 +23,9 @@ No account, server, subscription, Docker, desktop runtime, API key or internet c
 - Per-item profit and margin estimate with selling fee, promoted listing fee, fixed fee and direct costs.
 - Reverse pricing for the desired profit before the user's reserve.
 - Local calculation history.
-- JSON backup and restore for seller profile and calculation history.
+- Import a profile-only JSON file to replace Main Profile settings while keeping existing history.
+- Export a complete JSON backup containing all Main Profile fields and up to 100 saved calculations; import it to restore both.
+- Includes `PROFILE-TEMPLATE.json` as a starter file for preparing profile information outside the app.
 
 ## Calculation model
 
@@ -37,7 +39,7 @@ The reverse-price result finds the lowest whole-cent selling price that reaches 
 
 ## Privacy and storage
 
-All profile and history data are stored in browser localStorage on the device where the app is opened. No data is sent to TCD or a third-party server. Browser storage can be cleared by browser settings, private-browsing sessions or device cleanup. Use Export backup regularly. An exported backup can contain private business and tax estimate information; store it securely.
+All profile and history data are stored in browser localStorage on the device where the app is opened. No data is sent to TCD or a third-party server. Browser storage can be cleared by browser settings, private-browsing sessions or device cleanup. Use Export backup regularly. A complete backup contains every Main Profile field and saved calculation history. The supplied `PROFILE-TEMPLATE.json` can be edited in a text editor and imported using Import JSON. A profile-only import replaces profile settings but preserves existing calculation history. Importing a full Pocket Profit backup restores both profile and history. An exported backup can contain private business and tax estimate information; store it securely.
 
 For reliable storage, use the same browser and the same location each time. Each browser origin has separate storage.
 
