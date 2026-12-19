@@ -3,7 +3,7 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Version = '1.0.0'
 $Dist = Join-Path $Root 'dist'
 $Zip = Join-Path $Dist "TCD-eBay-Pocket-Profit-$Version.zip"
-$Files = @('index.html','styles.css','core.js','app.js','README.md','TERMS-AND-DISCLAIMER.md','LICENSE')
+$Files = @('index.html','styles.css','core.js','app.js','README.md','PROFILE-TEMPLATE.json','TERMS-AND-DISCLAIMER.md','LICENSE')
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js is required to run calculation tests before packaging.' }
 Push-Location $Root
 try { node --test .\test\core.test.js; if ($LASTEXITCODE -ne 0) { throw 'Calculation tests failed. ZIP was not created.' } }
