@@ -44,12 +44,20 @@ function estimate(payload, state, options = {}) {
   const values = inputs(payload, state);
   if (!values) return null;
   const fixedCents = options.fixedCents ?? Math.round(values.fixed * 100);
-  const promoted = String(payload.ebay?.['Sold Via Promoted Listings'] || '').toLowerCase();
+  const hasPromotedAttribution = payload.ebay &&
+    Object.prototype.hasOwnProperty.call(payload.ebay, 'Sold Via Promoted Listings');
+  const promoted = String(payload.ebay?.['Sold Via Promoted Listings'] ?? '').trim().toLowerCase();
+  // eBay report rows must explicitly say yes or no. Unknown attribution makes
+  // the estimate incomplete; manual sales without an eBay report keep scenario behavior.
+  if (hasPromotedAttribution && promoted !== 'yes' && promoted !== 'no') return null;
+  const ads = hasPromotedAttribution
+    ? (promoted === 'yes' ? Math.round(values.feeBase * values.ad / 100) : 0)
+    : Math.round(values.feeBase * values.ad / 100);
   return {
     cost: Math.round(values.cost * 100) * payload.qty,
     supplierShipping: Math.round(values.supplierShipping * 100) * payload.qty,
     fees: Math.round(values.feeBase * values.fee / 100) + fixedCents,
-    ads: promoted === 'no' ? 0 : Math.round(values.feeBase * values.ad / 100),
+    ads,
     other: Math.round(values.extra * 100) * payload.qty,
     refund: 0
   };
