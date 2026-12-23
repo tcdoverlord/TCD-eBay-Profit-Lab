@@ -1,6 +1,128 @@
 'use strict';
-const num=v=>v==null||String(v).trim()===''?null:Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;
-function match(p,rows){const a=rows.filter(r=>String(r['Item number']).trim()===String(p.item).trim()&&p.item);const exact=a.filter(r=>String(r['Variation details']||'').trim()===String(p.ebay?.['Variation Details']||'').trim());return exact.length===1?exact[0]:a.length===1?a[0]:null}
-function estimate(p,state){if(!p.pending)return null;const r=match(p,state.rows);if(!r)return null;const get=(k,s)=>num(r[k])??num(state.settings?.[s]);const cost=num(r['Purchase cost USD']),ship=num(r['Supplier shipping USD']),fee=get('Scenario fee rate percent','fee'),ad=get('Scenario ad fee percent','ad'),fixed=get('Scenario fixed fee USD','fixed'),extra=get('Scenario extra cost USD','extra'),tax=get('Scenario sales tax percent','tax');if([cost,ship,fee,ad,fixed,extra,tax].some(v=>v===null)||[fee,ad,tax].some(v=>v>100))return null;const gross=p.revenue+p.shipping;const reported=String(p.ebay?.['Total Price']??'').replace(/[$,]/g,'');if(reported.trim()&&Number(reported)===0&&gross>0)return null;const actualTax=String(p.ebay?.['eBay Collected Tax']??'').replace(/[$,]/g,'');const base=gross+(actualTax.trim()&&num(actualTax)!==null?Math.round(Number(actualTax)*100):Math.round(gross*tax/100));const promoted=String(p.ebay?.['Sold Via Promoted Listings']||'').toLowerCase();return {cost:Math.round(cost*100)*p.qty,supplierShipping:Math.round(ship*100)*p.qty,fees:Math.round(base*fee/100)+Math.round(fixed*100),ads:promoted==='no'?0:Math.round(base*ad/100),other:Math.round(extra*100)*p.qty,refund:0};}
-async function route(planning,sales,req,reply,url){if(url!=='/api/sales/estimates'||req.method!=='GET')return false;const state=(await planning.query('SELECT payload FROM lab_state WHERE id=1')).rows[0].payload;const records=(await sales.query('SELECT id,payload FROM lab_sales')).rows;return reply(200,records.map(({id,payload:p})=>({id,item:p.item,qty:p.qty,estimate:estimate(p,state)}))),true;}
-module.exports={match,estimate,route};
+
+const num = value => value == null || String(value).trim() === ''
+  ? null
+  : Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null;
+
+function match(payload, rows) {
+  const candidates = rows.filter(row =>
+    payload.item && String(row['Item number']).trim() === String(payload.item).trim()
+  );
+  const exact = candidates.filter(row =>
+    String(row['Variation details'] || '').trim() ===
+    String(payload.ebay?.['Variation Details'] || '').trim()
+  );
+  return exact.length === 1 ? exact[0] : candidates.length === 1 ? candidates[0] : null;
+}
+
+function inputs(payload, state) {
+  const row = match(payload, state.rows);
+  if (!row) return null;
+  const get = (key, setting) => num(row[key]) ?? num(state.settings?.[setting]);
+  const cost = num(row['Purchase cost USD']);
+  const supplierShipping = num(row['Supplier shipping USD']);
+  const fee = get('Scenario fee rate percent', 'fee');
+  const ad = get('Scenario ad fee percent', 'ad');
+  const fixed = get('Scenario fixed fee USD', 'fixed');
+  const extra = get('Scenario extra cost USD', 'extra');
+  const tax = get('Scenario sales tax percent', 'tax');
+  if ([cost, supplierShipping, fee, ad, fixed, extra, tax].some(value => value === null) ||
+      [fee, ad, tax].some(value => value > 100)) return null;
+
+  const gross = payload.revenue + payload.shipping;
+  const actualTaxText = String(payload.ebay?.['eBay Collected Tax'] ?? '').replace(/[$,]/g, '');
+  const actualTax = actualTaxText.trim() ? num(actualTaxText) : null;
+  const taxCents = actualTax === null ? Math.round(gross * tax / 100) : Math.round(actualTax * 100);
+  const feeBase = gross + taxCents;
+  const reported = String(payload.ebay?.['Total Price'] ?? '').replace(/[$,]/g, '');
+  if (reported.trim() && Number(reported) === 0 && gross > 0) return null;
+  return { cost, supplierShipping, fee, ad, fixed, extra, tax, feeBase };
+}
+
+function estimate(payload, state, options = {}) {
+  if (!payload.pending) return null;
+  const values = inputs(payload, state);
+  if (!values) return null;
+  const fixedCents = options.fixedCents ?? Math.round(values.fixed * 100);
+  const promoted = String(payload.ebay?.['Sold Via Promoted Listings'] || '').toLowerCase();
+  return {
+    cost: Math.round(values.cost * 100) * payload.qty,
+    supplierShipping: Math.round(values.supplierShipping * 100) * payload.qty,
+    fees: Math.round(values.feeBase * values.fee / 100) + fixedCents,
+    ads: promoted === 'no' ? 0 : Math.round(values.feeBase * values.ad / 100),
+    other: Math.round(values.extra * 100) * payload.qty,
+    refund: 0
+  };
+}
+
+// Largest-remainder allocation ensures order-level fixed fees are charged exactly once.
+function allocateCents(total, weights) {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  if (!weights.length || sum <= 0) return weights.map((_, index) => index === 0 ? total : 0);
+  const raw = weights.map(weight => total * weight / sum);
+  const allocated = raw.map(Math.floor);
+  let remainder = total - allocated.reduce((a, b) => a + b, 0);
+  const order = raw.map((value, index) => ({ index, fraction: value - allocated[index] }))
+    .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
+  for (let i = 0; i < remainder; i++) allocated[order[i].index]++;
+  return allocated;
+}
+
+function estimateBatch(records, state) {
+  const result = new Map();
+  const groups = new Map();
+  for (const record of records) {
+    const payload = record.payload;
+    if (!payload.pending) {
+      result.set(record.id, null);
+      continue;
+    }
+    const key = String(payload.order || record.id);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(record);
+  }
+
+  for (const group of groups.values()) {
+    if (group.length === 1) {
+      const record = group[0];
+      result.set(record.id, estimate(record.payload, state));
+      continue;
+    }
+
+    // If some order lines have already been reconciled, their actual fee entry may
+    // already contain the fixed order fee. Do not guess how to split it.
+    const allOrderLines = records.filter(record =>
+      String(record.payload.order || record.id) === String(group[0].payload.order || group[0].id)
+    );
+    if (allOrderLines.some(record => !record.payload.pending)) {
+      for (const record of group) result.set(record.id, null);
+      continue;
+    }
+
+    const details = group.map(record => inputs(record.payload, state));
+    if (details.some(value => !value)) {
+      for (const record of group) result.set(record.id, null);
+      continue;
+    }
+    const fixed = details.map(value => Math.round(value.fixed * 100));
+    if (fixed.some(value => value !== fixed[0])) {
+      for (const record of group) result.set(record.id, null);
+      continue;
+    }
+    const allocations = allocateCents(fixed[0], details.map(value => Math.max(0, value.feeBase)));
+    group.forEach((record, index) => {
+      result.set(record.id, estimate(record.payload, state, { fixedCents: allocations[index] }));
+    });
+  }
+  return records.map(record => ({ id: record.id, estimate: result.get(record.id) ?? null }));
+}
+
+async function route(planning, sales, req, reply, url) {
+  if (url !== '/api/sales/estimates' || req.method !== 'GET') return false;
+  const state = (await planning.query('SELECT payload FROM lab_state WHERE id=1')).rows[0].payload;
+  const records = (await sales.query('SELECT id,payload FROM lab_sales')).rows;
+  reply(200, estimateBatch(records, state));
+  return true;
+}
+
+module.exports = { match, estimate, estimateBatch, allocateCents, route };
