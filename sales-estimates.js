@@ -83,19 +83,21 @@ function estimateBatch(records, state) {
   }
 
   for (const group of groups.values()) {
-    if (group.length === 1) {
-      const record = group[0];
-      result.set(record.id, estimate(record.payload, state));
-      continue;
-    }
-
     // If some order lines have already been reconciled, their actual fee entry may
-    // already contain the fixed order fee. Do not guess how to split it.
+    // already contain the fixed order fee. Check before the single-line fast path:
+    // a single pending line may still belong to a multi-line, partly reconciled order.
+    const orderKey = String(group[0].payload.order || group[0].id);
     const allOrderLines = records.filter(record =>
-      String(record.payload.order || record.id) === String(group[0].payload.order || group[0].id)
+      String(record.payload.order || record.id) === orderKey
     );
     if (allOrderLines.some(record => !record.payload.pending)) {
       for (const record of group) result.set(record.id, null);
+      continue;
+    }
+
+    if (group.length === 1) {
+      const record = group[0];
+      result.set(record.id, estimate(record.payload, state));
       continue;
     }
 
