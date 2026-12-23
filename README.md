@@ -6,7 +6,7 @@ A local-first commerce management and financial forecasting application by Talen
 
 [**Launch the interactive showcase**](https://tcdoverlord.github.io/TCD-eBay-Profit-Lab/) · [Source code](https://github.com/tcdoverlord/TCD-eBay-Profit-Lab) · [Alpha milestone](https://github.com/tcdoverlord/TCD-eBay-Profit-Lab/tree/v6.0.1-alpha)
 
-> Alpha 6.0.1 — experimental software. The showcase uses synthetic data and runs entirely in your browser.
+> Alpha 6.0.1 source baseline · Retail-readiness candidate 0.3.0-rc.1. The showcase uses synthetic data and runs entirely in your browser. This candidate is not approved for customer production use.
 
 ## Features
 
@@ -51,7 +51,7 @@ The interactive showcase requires no installation. Open `docs/index.html` locall
 
 The existing Windows development installation uses Docker Desktop, Node.js/npm and PowerShell. `Start-ProfitLab.ps1` starts Docker and the application, normally available at `http://localhost:18750`. The four-database configuration was developed through incremental migrations; a clean-clone provisioning workflow has not yet been validated. Do not run migration or restore scripts against valuable data without a verified backup.
 
-## Status and limitations
+## Retail readiness\n\nSee [RETAIL-READINESS.md](RETAIL-READINESS.md) for the release gates covering clean installation, upgrades, financial correctness, sales and inventory integrity, security, privacy, accessibility, and recovery. Automated Node.js checks and unit tests are being added on the `release/retail-readiness-0.3.0` branch. Passing those checks is not, by itself, a production-readiness approval.\n\n## Status and limitations
 
 - Calculated on-hand quantity was tested through a sale and deletion in the development installation. Persistent stock deduction still requires separate verification.
 - Financial forecasts are estimates, not accounting or tax advice.
