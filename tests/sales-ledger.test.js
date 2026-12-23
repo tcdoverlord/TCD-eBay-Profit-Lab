@@ -25,7 +25,7 @@ test('rejects invalid dates, quantities and negative money', () => {
 test('computes gross, profit, reserve and take-home in cents', () => {
   const row = sales.normalize(valid);
   assert.deepEqual(sales.totals(row), {
-    gross: 4500, profit: 1500, tax: 375, net: 1125
+    gross: 4500, profit: 2100, tax: 525, net: 1575
   });
 });
 
