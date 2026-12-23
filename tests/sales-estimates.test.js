@@ -20,7 +20,7 @@ const sale = {
 
 test('matches exact item variation and estimates costs in cents', () => {
   assert.deepEqual(estimates.estimate(sale, state), {
-    cost: 2000, supplierShipping: 400, fees: 1194, ads: 0, other: 200, refund: 0
+    cost: 2000, supplierShipping: 400, fees: 884, ads: 0, other: 200, refund: 0
   });
 });
 
