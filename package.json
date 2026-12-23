@@ -1,11 +1,12 @@
 {
   "name": "tcd-ebay-profit-lab",
-  "version": "0.2.1",
+  "version": "0.3.0-rc.1",
   "private": true,
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "check": "node --check server.js && node --check public/js/app.js"
+    "check": "node --check server.js && node --check core-controller.js && node --check inventory-api.js && node --check inventory-link.js && node --check inventory-sync.js && node --check sales-ledger.js && node --check sales-estimates.js && node --check auto-stock.js && node --check public/js/app.js && node --check public/js/sales.js && node --check public/js/inventory-manager.js && node --check public/js/inventory-link-ui.js && node --check public/js/sale-lookup.js && node --check public/js/system-health.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=18"
