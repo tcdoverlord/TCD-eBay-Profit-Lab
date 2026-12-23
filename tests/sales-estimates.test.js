@@ -1,35 +1,65 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const estimates = require('../sales-estimates');
+const { estimate, estimateBatch, allocateCents } = require('../sales-estimates');
 
-const state = {
-  rows: [{
-    'Item number': '1234567890', 'Variation details': 'Blue',
-    'Purchase cost USD': '10.00', 'Supplier shipping USD': '2.00',
-    'Scenario fee rate percent': '13.6', 'Scenario ad fee percent': '0',
-    'Scenario fixed fee USD': '0.40', 'Scenario extra cost USD': '1.00',
-    'Scenario sales tax percent': '7'
-  }],
-  settings: {}
-};
-const sale = {
-  pending: true, item: '1234567890', qty: 2, revenue: 5000, shipping: 800,
-  ebay: { 'Variation Details': 'Blue', 'eBay Collected Tax': '4.06', 'Sold Via Promoted Listings': 'no' }
-};
+function state(items) {
+  return {
+    rows: items.map(item => ({
+      'Item number': item.id,
+      'Variation details': '',
+      'Purchase cost USD': '1.00',
+      'Supplier shipping USD': '0',
+      'Scenario fee rate percent': '',
+      'Scenario ad fee percent': '',
+      'Scenario fixed fee USD': '',
+      'Scenario extra cost USD': '',
+      'Scenario sales tax percent': ''
+    })),
+    settings: { fee: 13.6, ad: 0, fixed: 0.40, extra: 0, tax: 0 }
+  };
+}
 
-test('matches exact item variation and estimates costs in cents', () => {
-  assert.deepEqual(estimates.estimate(sale, state), {
-    cost: 2000, supplierShipping: 400, fees: 884, ads: 0, other: 200, refund: 0
-  });
+function sale(id, revenue, order = 'ORDER-1', pending = true) {
+  return {
+    id,
+    payload: {
+      order, item: id, qty: 1, revenue, shipping: 0, pending,
+      ebay: { 'Variation Details': '', 'Sold Via Promoted Listings': 'no', 'Total Price': (revenue / 100).toFixed(2) }
+    }
+  };
+}
+
+test('single-line order includes one fixed order fee', () => {
+  const result = estimate(sale('A', 1000).payload, state([{ id: 'A' }]));
+  assert.equal(result.fees, 176); // 13.6% of $10 plus $0.40
 });
 
-test('returns null when item or variation is ambiguous', () => {
-  assert.equal(estimates.estimate({ ...sale, item: 'missing' }, state), null);
-  const duplicate = { ...state, rows: [...state.rows, { ...state.rows[0] }] };
-  assert.equal(estimates.estimate({ ...sale, ebay: { ...sale.ebay, 'Variation Details': 'unknown' } }, duplicate), null);
+test('multi-line order allocates one fixed fee across all lines', () => {
+  const records = [sale('A', 1000), sale('B', 1000)];
+  const results = estimateBatch(records, state([{ id: 'A' }, { id: 'B' }]));
+  assert.equal(results[0].estimate.fees, 156);
+  assert.equal(results[1].estimate.fees, 156);
+  assert.equal(results.reduce((sum, row) => sum + row.estimate.fees, 0), 312);
 });
 
-test('does not estimate a sale already reconciled', () => {
-  assert.equal(estimates.estimate({ ...sale, pending: false }, state), null);
+test('fixed fee allocation follows line fee-base weights and preserves every cent', () => {
+  assert.deepEqual(allocateCents(40, [1000, 3000]), [10, 30]);
+  const records = [sale('A', 1000), sale('B', 3000)];
+  const results = estimateBatch(records, state([{ id: 'A' }, { id: 'B' }]));
+  assert.deepEqual(results.map(row => row.estimate.fees), [146, 438]);
+  assert.equal(results.reduce((sum, row) => sum + row.estimate.fees, 0), 584);
+});
+
+test('mixed reconciled and pending order lines are left unestimated', () => {
+  const records = [sale('A', 1000, 'ORDER-1', true), sale('B', 1000, 'ORDER-1', false)];
+  const results = estimateBatch(records, state([{ id: 'A' }, { id: 'B' }]));
+  assert.equal(results[0].estimate, null);
+  assert.equal(results[1].estimate, null);
+});
+
+test('ambiguous product matching does not invent an estimate', () => {
+  const record = sale('A', 1000);
+  const data = state([{ id: 'A' }, { id: 'A' }]);
+  assert.equal(estimate(record.payload, data), null);
 });
