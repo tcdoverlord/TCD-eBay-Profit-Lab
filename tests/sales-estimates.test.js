@@ -35,6 +35,40 @@ test('single-line order includes one fixed order fee', () => {
   assert.equal(result.fees, 176); // 13.6% of $10 plus $0.40
 });
 
+test('explicit promoted listing attribution applies configured ad estimate', () => {
+  const record = sale('A', 1000);
+  record.payload.ebay['Sold Via Promoted Listings'] = 'Yes';
+  const data = state([{ id: 'A' }]);
+  data.settings.ad = 5;
+  assert.equal(estimate(record.payload, data).ads, 50);
+});
+
+test('explicit non-promoted attribution applies no ad estimate', () => {
+  const record = sale('A', 1000);
+  record.payload.ebay['Sold Via Promoted Listings'] = 'No';
+  const data = state([{ id: 'A' }]);
+  data.settings.ad = 5;
+  assert.equal(estimate(record.payload, data).ads, 0);
+});
+
+test('blank or unknown promoted attribution leaves the sale unestimated', () => {
+  const data = state([{ id: 'A' }]);
+  data.settings.ad = 5;
+  for (const value of ['', 'unknown', 'maybe']) {
+    const record = sale('A', 1000);
+    record.payload.ebay['Sold Via Promoted Listings'] = value;
+    assert.equal(estimate(record.payload, data), null, value || '(blank)');
+  }
+});
+
+test('manual sale without eBay attribution retains configured scenario ad estimate', () => {
+  const record = sale('A', 1000);
+  delete record.payload.ebay;
+  const data = state([{ id: 'A' }]);
+  data.settings.ad = 5;
+  assert.equal(estimate(record.payload, data).ads, 50);
+});
+
 test('multi-line order allocates one fixed fee across all lines', () => {
   const records = [sale('A', 1000), sale('B', 1000)];
   const results = estimateBatch(records, state([{ id: 'A' }, { id: 'B' }]));
