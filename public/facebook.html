@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TCD | Facebook Marketplace Deck</title><link rel="stylesheet" href="/css/app.css?v=fb1"></head>
+<body><main>
+<nav class="workspace-nav" aria-label="Marketplace decks"><a href="/facebook" aria-current="page"><span>Facebook Marketplace</span><small>Local resale deck</small></a><a href="/"><span>eBay</span><small>Existing eBay Profit Lab</small></a><a href="/sales"><span>eBay Sales Log</span><small>Existing eBay records</small></a></nav>
+<header><div class="tag">TCD COMMERCE / FACEBOOK MARKETPLACE</div><h1>Facebook Marketplace Deck</h1><p>Independent inventory, pricing, local pickup and shipped-sale records. Facebook data is stored separately from eBay.</p><div class="controls"><button id="save">Save now</button><button class="secondary" id="export">Export Facebook inventory CSV</button><span id="status" role="status">Connecting to Facebook data…</span></div></header>
+<section class="metrics" id="metrics"></section>
+<section class="panel"><h2 id="formHeading">Add Facebook listing</h2><form id="itemForm"><input type="hidden" id="itemId"><div class="editorGrid">
+<label>Listing title<input id="title" maxlength="240" required placeholder="Product name"></label>
+<label>SKU / reference<input id="sku" maxlength="100" placeholder="Optional"></label>
+<label>Quantity available<input id="qty" type="number" min="0" step="1" value="1" required></label>
+<label>Purchase cost per unit ($)<input id="cost" type="number" min="0" step=".01" required></label>
+<label>Inbound shipping per unit ($)<input id="inbound" type="number" min="0" step=".01" value="0"></label>
+<label>Asking price ($)<input id="price" type="number" min="0" step=".01" required></label>
+<label>Default fulfillment<select id="method"><option value="pickup">Local pickup</option><option value="shipped">Shipped</option></select></label>
+<label>Packaging / handling per unit ($)<input id="packaging" type="number" min="0" step=".01" value="0"></label>
+</div><div class="controls"><button type="submit">Save listing</button><button class="secondary" type="button" id="clear">Clear form</button></div></form><p>Local pickup is the default. Fee assumptions are configurable and are not represented as confirmed Facebook charges.</p></section>
+<section class="panel"><h2>Facebook inventory</h2><div class="controls"><label>Search listings<input id="search" placeholder="Title or SKU"></label><label>Fulfillment<select id="filter"><option value="all">All methods</option><option value="pickup">Local pickup</option><option value="shipped">Shipped</option></select></label></div><div class="scroll"><table class="itemTable"><thead><tr><th>Listing</th><th>Qty</th><th>Cost / unit</th><th>Ask</th><th>Method</th><th>Est. profit / unit</th><th>Est. margin</th><th>Actions</th></tr></thead><tbody id="items"></tbody></table></div></section>
+<section class="panel"><h2>Facebook selling assumptions</h2><div class="controls"><label>Shipped selling fee estimate (%)<input id="feeRate" type="number" min="0" max="100" step=".1"></label><label>Income reserve estimate (%)<input id="reserve" type="number" min="0" max="100" step=".1"></label><label>Default packaging ($)<input id="defaultPackaging" type="number" min="0" step=".01"></label></div><p>Set the shipped fee estimate to the actual fee applicable to your checkout method and category. Local pickup starts at 0% estimated platform fee. The reserve is a planning assumption, not a tax calculation.</p></section>
+<section class="panel"><h2>Record a Facebook sale</h2><form id="saleForm"><div class="editorGrid">
+<label>Listing<select id="saleItem" required></select></label><label>Sale date<input id="saleDate" type="date" required></label>
+<label>Quantity sold<input id="saleQty" type="number" min="1" step="1" value="1" required></label>
+<label>Actual sale price per unit ($)<input id="salePrice" type="number" min="0" step=".01" required></label>
+<label>Fulfillment<select id="saleMethod"><option value="pickup">Local pickup</option><option value="shipped">Shipped</option></select></label>
+<label>Shipping paid by seller ($)<input id="saleShipping" type="number" min="0" step=".01" value="0"></label>
+<label>Actual platform/payment fees ($)<input id="saleFees" type="number" min="0" step=".01" value="0"></label>
+<label>Other sale expenses ($)<input id="saleOther" type="number" min="0" step=".01" value="0"></label>
+<label>Notes<input id="saleNotes" maxlength="500" placeholder="Optional"></label>
+</div><button type="submit">Record sale and update stock</button></form><p>Recording a sale reduces this deck's inventory only. eBay stock and sales are untouched.</p></section>
+<section class="panel"><h2>Facebook sales history</h2><div class="metrics" id="salesMetrics"></div><div class="scroll"><table class="itemTable"><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Gross</th><th>Expenses &amp; fees</th><th>Profit</th><th>Method</th><th></th></tr></thead><tbody id="sales"></tbody></table></div></section>
+</main><script src="/js/facebook.js?v=fb1"></script></body></html>
