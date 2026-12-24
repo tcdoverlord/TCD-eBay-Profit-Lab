@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "check": "node --check server.js && node --check public/js/app.js"
+    "check": "node --check server.js && node --check public/js/app.js && node --check public/js/facebook.js"
   },
   "engines": {
     "node": ">=18"
